@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Rig Demo · Bima</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=block" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0}
+  html,body{background:#222}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#F3E4D6}
+  #src{position:absolute;left:-99999px;top:0;visibility:hidden}
+  #world{position:absolute;inset:0}
+  .chip{position:absolute;left:50%;top:96px;transform:translateX(-50%);background:#403433;color:#F8E8D8;border-radius:999px;
+        padding:14px 34px;font-weight:800;font-size:28px;letter-spacing:5px;white-space:nowrap}
+  .card{position:absolute;background:#fff;border-radius:30px;box-shadow:0 18px 40px rgba(64,52,51,.18);color:#403433}
+  .card .lb{font-weight:700;font-size:24px;color:#9A817A}
+  .card .big{font-weight:800;font-size:66px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+  .row{display:flex;align-items:center;gap:18px;padding:18px 26px}
+  .row + .row{border-top:2px solid #F1E6DE}
+  .ic{width:54px;height:54px;border-radius:16px;flex:none}
+  .nm{flex:1;font-weight:700;font-size:30px}
+  .vl{font-weight:800;font-size:30px}
+  .bar{height:12px;border-radius:6px;background:#F1E6DE;margin:0 26px 18px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:6px;transform-origin:0 50%}
+  #subs{position:absolute;left:0;right:0;top:1640px;height:200px}
+  .line{position:absolute;left:0;right:0;text-align:center}
+  .line span.pill{display:inline-block;background:#fff;border-radius:22px;padding:16px 30px;box-shadow:0 10px 30px rgba(64,52,51,.15);
+        font-weight:800;font-size:52px;color:#403433;white-space:nowrap}
+  .w{display:inline-block;margin:0 .12em}
+  .k{color:#DD5664}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="world" viewBox="0 0 1080 1920" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="chip" id="chip">CERITA DUIT</div>
+  <div class="card" id="saldo" style="left:610px;top:300px;width:420px;padding:28px 32px">
+    <div class="lb">Saldo rekening</div><div class="big" id="amt">Rp1.250.000</div>
+    <div style="margin-top:8px;display:inline-block;background:#FDE8EA;color:#CB4453;font-weight:700;font-size:22px;padding:8px 14px;border-radius:999px">Tanggal 20 · sisa 10 hari</div>
+  </div>
+  <div class="card" id="budget" style="left:70px;top:230px;width:940px;padding:8px 0">
+    <div class="row"><div class="ic" style="background:#FDC964"></div><div class="nm">Makan</div><div class="vl">Rp420rb</div></div><div class="bar"><i id="b1" style="width:60%;background:#7CC68D"></i></div>
+    <div class="row"><div class="ic" style="background:#F69D7D"></div><div class="nm">Transport</div><div class="vl">Rp173rb</div></div><div class="bar"><i id="b2" style="width:35%;background:#7CC68D"></i></div>
+    <div class="row"><div class="ic" style="background:#DD5664"></div><div class="nm">Jajan</div><div class="vl" style="color:#CB4453">Rp150rb</div></div><div class="bar"><i id="b3" style="width:85%;background:#F0A24A"></i></div>
+  </div>
+  <div id="subs"></div>
+</div>
+<div id="src"><!--SVG_SOURCE--></div>
+
+<script>
+/* ========== util ========== */
+const NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,x)=>a+(b-a)*x, seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={out:x=>1-Math.pow(1-x,3), inOut:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
+         back:x=>{const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}};
+const spring=(t,s,k=12,d=7)=>{const x=t-s;return x<=0?0:1-Math.exp(-d*x)*Math.cos(k*x)};
+const bump=(t,s,k=16,d=7)=>{const x=t-s;return x<=0?0:Math.exp(-d*x)*Math.sin(k*x)}; // osilasi meluruh 0→0
+const DUR=11;
+function G(attrs={},kids=[]){const g=document.createElementNS(NS,'g');for(const k in attrs)g.setAttribute(k,attrs[k]);kids.forEach(c=>c&&g.appendChild(c));return g;}
+function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+const W=$('world');
+
+/* ========== sumber SVG (file Illustrator user) ========== */
+const OBJ=document.querySelector('#src svg #OBJECTS').children;
+const FIG=OBJ[20];                              // tokoh yang sudah dipecah per sendi
+const C=(node)=>node.cloneNode(true);
+const P=i=>C(FIG.children[i]);
+const off=(node,dx,dy)=>G({transform:`translate(${dx},${dy})`},[node]);
+// cari rambut (path 47.1×36.6) untuk menyamakan posisi kepala ekspresi
+function hairBox(node){for(const p of node.querySelectorAll('path')){const b=p.getBBox();if(Math.abs(b.width-47.1)<.6&&Math.abs(b.height-36.6)<.6)return b;}}
+// mata = path bulat 3.9×3.9 warna gelap → dipakai untuk kedip
+function eyesOf(node){return [...node.querySelectorAll('path.st0')].filter(p=>{const b=p.getBBox();return b.width>3.4&&b.width<4.4&&b.height>3.4&&b.height<4.4;})
+  .map(p=>{const b=p.getBBox();return {p,cx:b.x+b.width/2,cy:b.y+b.height/2};});}
+const EXPR={happy:12,surprised:16,calm:14,angry:13,disgust:11,wince:15};
+
+/* ========== BACKGROUND ========== */
+function bgA(){return G({id:'bgA'},[
+  el('rect',{x:0,y:0,width:1080,height:1920,fill:'#F3E4D6'}),
+  el('rect',{x:0,y:1480,width:1080,height:440,fill:'#E4CDBB'}),
+  el('rect',{x:0,y:1480,width:1080,height:10,fill:'#D6BCA8'}),
+  G({},[el('rect',{x:90,y:520,width:300,height:400,rx:24,fill:'#CFE3EE'}),el('circle',{cx:300,cy:620,r:44,fill:'#FFF3D6'}),
+        el('ellipse',{cx:190,cy:780,rx:80,ry:26,fill:'#fff',opacity:.85}),el('ellipse',{cx:250,cy:760,rx:60,ry:30,fill:'#fff',opacity:.85}),
+        el('rect',{x:90,y:520,width:300,height:400,rx:24,fill:'none',stroke:'#E9D3C2','stroke-width':18}),el('rect',{x:231,y:520,width:18,height:400,fill:'#E9D3C2'})]),
+  G({},[el('rect',{x:780,y:600,width:190,height:150,rx:14,fill:'#F9DB9E'}),el('rect',{x:800,y:620,width:150,height:110,rx:8,fill:'#F69D7D',opacity:.6}),el('circle',{cx:845,cy:665,r:16,fill:'#fff',opacity:.8})]),
+  G({},[el('ellipse',{cx:900,cy:1310,rx:60,ry:130,fill:'#8DB59A',transform:'rotate(-18 900 1310)'}),el('ellipse',{cx:960,cy:1330,rx:50,ry:120,fill:'#6E9C80',transform:'rotate(20 960 1330)'}),
+        el('path',{d:'M860,1400 L1000,1400 L985,1510 L875,1510Z',fill:'#DD5664'})]),
+  el('ellipse',{id:'shadowA',cx:540,cy:1562,rx:170,ry:22,fill:'#403433',opacity:.13})]);}
+function bgB(){return G({id:'bgB'},[
+  el('rect',{x:0,y:0,width:1080,height:1920,fill:'#E9DCEF'}),
+  el('rect',{x:0,y:1480,width:1080,height:440,fill:'#D8C6DE'}),
+  el('rect',{x:0,y:1480,width:1080,height:10,fill:'#C7B2CF'}),
+  G({},[el('rect',{x:640,y:760,width:340,height:14,rx:7,fill:'#BFA5C9'}),
+        ...[0,1,2,3,4].map(i=>el('rect',{x:660+i*44,y:640+(i%2)*14,width:34,height:120-(i%2)*14,rx:6,fill:['#F69D7D','#FDC964','#7CC68D','#DD5664','#9FB5E8'][i]}))]),
+  G({},[el('path',{d:'M120,640 L240,640 L210,720 L150,720Z',fill:'#FDC964'}),el('rect',{x:176,y:720,width:8,height:300,fill:'#403433'}),el('ellipse',{cx:180,cy:1026,rx:60,ry:12,fill:'#403433'}),
+        el('path',{id:'lampGlow',d:'M150,720 L210,720 L330,1100 L30,1100Z',fill:'#FFE9A8',opacity:.35})]),
+  el('ellipse',{cx:560,cy:1562,rx:260,ry:24,fill:'#403433',opacity:.13})]);}
+
+/* ========== RIG BERDIRI (dari grup #20, dirakit persis seperti tokoh utuh #9) ==========
+   Setiap bagian punya lingkaran sendi: bahu Ø15.7, siku Ø13.3, pergelangan Ø6.9, lutut Ø19.4.
+   Bagian dipasang dengan MENYATUKAN pusat lingkaran sendi; pusat itu juga jadi titik putar.
+   Offset badan/kepala/sepatu diturunkan dari posisi relatif di tokoh utuh #9 (skala 1:1). */
+const PIV={ // koordinat lokal tiap bagian (sebelum offset pemasangan)
+  shL:[201.45,169.35], elL:[197.25,206.75], wrL:[196.55,240.35],
+  shR:[286.65,167.35], elR:[290.85,204.85], wrR:[291.55,238.45],
+  neck:[243.5,135], waist:[241,250]
+};
+function buildStanding(){
+  const head0=P(7); const collar=C(head0.children[1]); head0.children[1].remove();
+  const slot=G({id:'aSlot'},[G({'data-e':'base'},[head0])]);
+  const uL=P(6), uR=P(0);                     // [kulit lengan atas, lengan baju]
+  const skinL=uL.children[0], sleeveL=uL.children[1], skinR=uR.children[0], sleeveR=uR.children[1];
+  // urutan tumpukan meniru #9: kulit lengan atas → tangan → lengan bawah → lengan baju
+  const arm=(id,skin,fore,hand,sleeve)=>G({id:'up'+id},[skin,G({id:'fo'+id},[G({id:'ha'+id},[off(hand,0,-26.7)]),off(fore,0,-16.7)]),sleeve]);
+  const armL=G({class:'ub'},[off(arm('L',skinL,P(9),P(8),sleeveL),17.2,0)]);   // bahu kiri → lingkaran bahu badan
+  const armR=G({class:'ub'},[off(arm('R',skinR,P(11),P(10),sleeveR),-17.4,0)]);
+  const root=G({id:'charA'},[
+    off(P(2),0,-38.3), off(P(1),-3.6,-40.7),               // sepatu
+    off(P(12),0,-24.3), off(P(3),-3.6,-26.7),              // betis: lingkaran lutut = lingkaran lutut celana
+    P(4),                                                  // celana (acuan, tidak digeser)
+    G({class:'ub'},[off(P(5),0,0)]),                       // badan
+    G({class:'ub'},[off(G({id:'aHead'},[slot,collar]),0,17.4)]), // kepala+kerah
+    armR, armL                                             // kedua lengan di depan badan; lengan baju menutup lingkaran bahu
+  ]);
+  // badan turun 20 & geser -3 relatif celana (dari #9) → diterapkan ke semua grup tubuh atas
+  root.querySelectorAll('.ub').forEach(g=>g.dataset.base='translate(-3,20)');
+  return {root,slot,base:head0};
+}
+/* ========== RIG DUDUK (dari grup #18) ========== */
+function buildSitting(){
+  const s=C(OBJ[18]); const k=[...s.children];
+  // lengan isyarat: 0 kulit lengan atas, 1 lengan baju, 2 lengan bawah, 3 tangan
+  const hand3=G({id:'sHa'},[k[3]]), fore2=G({id:'sFo'},[k[2],hand3]);
+  const up=G({id:'sUp'},[]); s.insertBefore(up,k[0]); up.append(k[0],k[1],fore2);
+  // lengan mengetik: 15 lengan bawah, 16 tangan
+  const hand16=G({id:'tHa'},[k[16]]), fore15=G({id:'tFo'},[k[15],hand16]); s.insertBefore(fore15,k[17]);
+  // kepala: 7.1 → slot ekspresi dengan pivot leher
+  const body=k[7], head=body.children[1];
+  const slot=G({id:'bSlot'},[]); const hg=G({id:'bHead'},[slot]); body.insertBefore(hg,head); slot.appendChild(G({'data-e':'base'},[head]));
+  return {root:G({id:'charB'},[s]),slot,base:head,body};
+}
+/* tambahkan kepala ekspresi ke slot, disejajarkan memakai bbox rambut */
+function fillExpressions(slot,baseHead){
+  const hb=hairBox(baseHead);
+  for(const [name,idx] of Object.entries(EXPR)){
+    const src=OBJ[idx], b=hairBox(src);
+    const g=G({'data-e':name,style:'display:none',transform:`translate(${hb.x-b.x},${hb.y-b.y})`},[C(src)]);
+    slot.appendChild(g);
+  }
+}
+
+/* ========== susun dunia ========== */
+const A=buildStanding(), B=buildSitting();
+const sceneA=G({id:'sceneA'},[bgA(),G({id:'placeA',transform:'translate(540,1560) scale(4.2) translate(-241,-391)'},[A.root])]);
+const clip=el('clipPath',{id:'wipe'});clip.appendChild(el('circle',{id:'wipeC',cx:540,cy:900,r:0}));
+const defs=el('defs',{});defs.appendChild(clip);
+const sceneB=G({id:'sceneB','clip-path':'url(#wipe)'},[bgB(),G({id:'placeB',transform:'translate(560,1560) scale(4.0) translate(-621,-413)'},[B.root])]);
+W.append(defs,sceneA,sceneB);
+fillExpressions(A.slot,A.base); fillExpressions(B.slot,B.base);
+const eyesCache=new Map();
+function setExpr(slot,name){let vis=null;for(const g of slot.children){const on=g.dataset.e===name;g.style.display=on?'':'none';if(on)vis=g;}
+  if(!eyesCache.has(vis)) eyesCache.set(vis,eyesOf(vis)); return eyesCache.get(vis);}
+function blink(eyes,open){for(const e of eyes) e.p.setAttribute('transform',`translate(${e.cx},${e.cy}) scale(1,${Math.max(.08,open)}) translate(${-e.cx},${-e.cy})`);}
+
+/* ========== subtitle ========== */
+const LINES=[
+  {a:.9,b:2.9,w:['Kenalin,','ini','*Bima.']},
+  {a:3.1,b:4.4,w:['Lho,','saldo','tinggal','*Rp47.000?!']},
+  {a:4.55,b:5.5,w:['Tenang,','kita','*atur','*bareng.']},
+  {a:6.3,b:8.4,w:['Catat','tiap','*pengeluaran,']},
+  {a:8.55,b:99,w:['biar','akhir','bulan','tetap','*aman.']}
+];
+$('subs').innerHTML=LINES.map((l,i)=>`<div class="line" id="L${i}"><span class="pill">${l.w.map(w=>`<span class="w ${w[0]=='*'?'k':''}">${w.replace('*','')}</span>`).join('')}</span></div>`).join('');
+
+/* ========== timeline ekspresi & kedip ========== */
+const EXA=[[0,'base'],[.9,'happy'],[3.2,'surprised'],[4.5,'calm']];
+const EXB=[[0,'base'],[8.5,'happy']];
+const pick=(tl,t)=>{let r=tl[0];for(const k of tl) if(t>=k[0]) r=k;return r;};
+const BLINK=[.5,2.2,3.9,6.6,7.9,9.6,10.6];
+const fmt=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+const rot=(a,p)=>`rotate(${a} ${p[0]} ${p[1]})`;
+
+function render(t){
+  /* --- Scene A: berdiri --- */
+  const enter=spring(t,0,10,6);
+  const breathe=Math.sin(t*2*Math.PI/2.8);
+  $('charA').setAttribute('transform',`translate(241,391) scale(${lerp(.85,1,enter)+breathe*.004},${lerp(1.12,1,enter)-breathe*.004}) translate(-241,-391) translate(0,${(1-clamp(enter))*-40})`);
+  // melambai (lengan kanan layar): angkat → ayun lengan bawah → turun
+  const raise=E.inOut(seg(t,.85,1.35))*(1-E.inOut(seg(t,2.55,3.0)));
+  const wave=Math.sin((t-1.35)*11)*seg(t,1.35,1.6)*(1-seg(t,2.4,2.6));
+  // kaget: kedua lengan sedikit terangkat; tenang: tarik napas (bahu naik-turun pelan)
+  const shock=spring(t,3.2,12,6)*(1-E.inOut(seg(t,4.3,4.7)));
+  const calm=E.inOut(seg(t,4.5,5.0));
+  const sway=Math.sin(t*1.6)*2;
+  $('upR').setAttribute('transform',rot(-152*raise-18*shock+sway,PIV.shR));
+  $('foR').setAttribute('transform',rot(-12*raise+26*wave-28*shock,PIV.elR));
+  $('haR').setAttribute('transform',rot(10*wave,PIV.wrR));
+  $('upL').setAttribute('transform',rot(18*shock-sway,PIV.shL));
+  $('foL').setAttribute('transform',rot(28*shock+Math.sin(t*1.3)*2,PIV.elL));
+  $('haL').setAttribute('transform',rot(-8*shock,PIV.wrL));
+  const ub=`translate(0,${-breathe*1.2-calm*Math.max(0,Math.sin((t-4.5)*2.4))*2.5}) rotate(${Math.sin(t*1.2)*.8} ${PIV.waist[0]} ${PIV.waist[1]})`;
+  document.querySelectorAll('#charA .ub').forEach(g=>g.setAttribute('transform',g.dataset.base+' '+ub));
+  const [ea,ename]=pick(EXA,t);
+  const swapPop=bump(t,ea,18,8)*(ea>0?1:0);
+  $('aHead').setAttribute('transform',`${rot(Math.sin(t*1.5)*2.5+bump(t,3.2,20,7)*-6+raise*4,PIV.neck)} translate(243.5,135) scale(${1+swapPop*.05}) translate(-243.5,-135)`);
+  let closed=0;for(const b of BLINK){const d=Math.abs(t-b);if(d<.09) closed=Math.max(closed,1-d/.09);}
+  blink(setExpr(A.slot,ename),(ename==='surprised'?1.25:1)*(1-closed));
+  $('shadowA').setAttribute('rx',170*(lerp(.85,1,clamp(enter))));
+
+  /* --- transisi wipe lingkaran --- */
+  $('wipeC').setAttribute('r',1300*E.inOut(seg(t,5.45,6.15)));
+
+  /* --- Scene B: duduk + laptop --- */
+  const tb=t-5.45;
+  const typing=t<8.4?1:1-seg(t,8.4,8.7);
+  $('tFo').setAttribute('transform',rot(Math.sin(t*9)*2.2*typing,[674.2,298.6]));
+  $('tHa').setAttribute('transform',rot(Math.sin(t*18)*7*typing,[641.5,307.4]));
+  const gest=t>8.5?E.out(seg(t,8.5,9)):0;
+  $('sUp').setAttribute('transform',rot(Math.sin(t*1.7)*3-6*gest,[619.2,259]));
+  $('sFo').setAttribute('transform',rot(Math.sin(t*2.2)*8+bump(t,8.5,14,6)*14,[611.5,293.8]));
+  $('sHa').setAttribute('transform',rot(Math.sin(t*2.2+1)*9,[588.8,271.8]));
+  const br=Math.sin(t*2*Math.PI/3);
+  B.body.setAttribute('transform',`translate(643,314) scale(1,${1+br*.006}) translate(-643,-314)`);
+  const [eb,bname]=pick(EXB,t);
+  $('bHead').setAttribute('transform',`${rot(Math.sin(t*1.3)*2.5+(t>8.5?4:0)*E.out(seg(t,8.5,9)),[643,243])} translate(643,243) scale(${1+bump(t,eb,18,8)*.05*(eb>0?1:0)}) translate(-643,-243)`);
+  blink(setExpr(B.slot,bname),1-closed);
+  $('lampGlow').setAttribute('opacity',.3+Math.sin(t*3)*.03);
+
+  /* --- UI --- */
+  const ch=E.out(seg(t,.3,.8))*(1-seg(t,5.3,5.6))+E.out(seg(t,6.0,6.4))*(t>6?1:0);
+  $('chip').style.opacity=clamp(ch); $('chip').style.transform=`translateX(-50%) translateY(${(1-clamp(ch))*-24}px)`;
+  const sIn=spring(t,3.0,11,6), sOut=E.inOut(seg(t,5.1,5.5));
+  $('saldo').style.opacity=clamp(sIn*1.5)*(1-sOut);
+  $('saldo').style.transform=`translateY(${(1-sIn)*80}px) scale(${lerp(.7,1,clamp(sIn))+(sIn-clamp(sIn))*.3}) rotate(${(1-clamp(sIn))*8}deg)`;
+  $('amt').textContent=fmt(lerp(1250000,47000,E.out(seg(t,3.05,3.6)))); $('amt').style.color=t>3.5?'#CB4453':'#403433';
+  const bg=spring(t,6.5,10,6);
+  $('budget').style.opacity=clamp(bg*1.5); $('budget').style.transform=`translateY(${(1-bg)*-120}px) scale(${lerp(.9,1,clamp(bg))})`;
+  ['b1','b2','b3'].forEach((id,i)=>$(id).style.transform=`scaleX(${E.out(seg(t,6.9+i*.2,7.9+i*.2))})`);
+
+  LINES.forEach((l,i)=>{const e=$('L'+i),o=seg(t,l.b-.25,l.b);e.style.opacity=t<l.a?0:1-o;
+    const pill=e.firstChild;const pi=spring(t,l.a,13,8);pill.style.transform=`scale(${lerp(.6,1,clamp(pi))+(pi-clamp(pi))*.25}) translateY(${-o*20}px)`;
+    [...pill.children].forEach((w,j)=>{const p=E.out(seg(t,l.a+.05+j*.08,l.a+.35+j*.08));w.style.opacity=p;w.style.transform=`translateY(${(1-p)*18}px)`;});});
+}
+window.render=render;
+if(!new URLSearchParams(location.search).has('export')){
+  let t0=null;const loop=ts=>{if(t0===null)t0=ts;render(((ts-t0)/1000)%DUR);requestAnimationFrame(loop)};
+  document.fonts.ready.then(()=>requestAnimationFrame(loop));
+}else render(0);
+</script>
+</body>
+</html>

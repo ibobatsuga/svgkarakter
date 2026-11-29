@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Meowney · Notes HP</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=block" rel="stylesheet">
+<style>
+  :root{--ink:#403433;--cream:#F8E8D8;--red:#DD5664;--red2:#CB4453;--yellow:#FFC94A;--green:#4FB477;--maroon:#6B2A2A;--orange:#F5A142}
+  *{box-sizing:border-box;margin:0}
+  html,body{background:#222}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#F3E4D6;color:var(--ink)}
+  #src{position:absolute;left:-99999px;top:0;visibility:hidden}
+  #world{position:absolute;inset:0}
+  .abs{position:absolute}
+  .card{position:absolute;background:#fff;border-radius:30px;box-shadow:0 18px 40px rgba(64,52,51,.16)}
+  /* hook */
+  #hook{left:0;right:0;top:120px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:700;line-height:1.02}
+  #hook .a{display:inline-block;font-size:92px;color:var(--ink)}
+  #hook .b{display:inline-block;margin-top:14px;font-size:92px;background:var(--yellow);color:var(--ink);padding:6px 30px 2px;border-radius:18px;transform:rotate(-2.5deg);box-shadow:8px 8px 0 var(--ink)}
+  /* notes */
+  #notes{left:600px;top:470px;width:430px;overflow:hidden}
+  #notes .hd{background:#FFE7A3;padding:22px 28px;font-weight:800;font-size:30px;display:flex;justify-content:space-between}
+  #notes .it{position:relative;padding:16px 28px;font-weight:600;font-size:30px;border-top:2px solid #F3ECE6;white-space:nowrap}
+  #notes .it s{position:absolute;left:22px;top:50%;height:5px;border-radius:3px;background:var(--red);transform-origin:0 50%}
+  #notes .day{font:700 22px/1 'Plus Jakarta Sans';color:#9A817A;padding:18px 28px 8px}
+  .cursor{display:inline-block;width:4px;height:32px;background:var(--ink);vertical-align:-6px;margin-left:2px}
+  /* alasan */
+  .why{left:600px;width:440px;padding:24px 28px;display:flex;gap:18px;align-items:center;font-weight:800;font-size:31px;line-height:1.2}
+  .why i{flex:none;width:52px;height:52px;border-radius:50%;background:#FDE3E6;color:var(--red2);display:grid;place-items:center;font-style:normal;font-size:30px;font-weight:800}
+  /* brand */
+  #brand{left:50%;top:96px;transform:translateX(-50%);background:var(--maroon);color:#FFE9C7;border-radius:999px;padding:12px 30px 12px 16px;display:flex;align-items:center;gap:14px;
+         font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;letter-spacing:1px;white-space:nowrap}
+  #brand .ico{width:52px;height:52px;border-radius:50%;background:#FFE9C7;display:grid;place-items:center}
+  /* sheet */
+  #sheet{left:60px;top:200px;width:960px;overflow:hidden}
+  #sheet .hd{background:var(--maroon);color:#fff;padding:20px 28px;font-weight:800;font-size:28px;display:flex;align-items:center;gap:12px}
+  #sheet .hd .dot{width:16px;height:16px;border-radius:4px;background:#7CC68D}
+  #sheet .grid{display:grid;grid-template-columns:120px 1fr 200px;font-size:27px}
+  #sheet .grid div{padding:14px 22px;border-bottom:2px solid #F3ECE6;white-space:nowrap;min-height:58px}
+  #sheet .th{font-weight:800;font-size:20px!important;color:#9A817A;letter-spacing:2px;background:#FBF6F1}
+  #sheet .num{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+  /* status */
+  #status{left:36px;top:560px;width:490px;padding:10px 0 16px}
+  #status .ttl{padding:18px 28px 6px;font-weight:800;font-size:26px;color:#9A817A;letter-spacing:2px}
+  .srow{display:grid;grid-template-columns:140px 1fr 100px;gap:14px;align-items:center;padding:14px 28px}
+  .srow b{font-size:28px}
+  .track{height:16px;border-radius:8px;background:#F1E6DE;overflow:hidden}
+  .track i{display:block;height:100%;border-radius:8px;transform-origin:0 50%}
+  .badge{font-weight:800;font-size:19px;text-align:center;padding:8px 0;border-radius:10px;letter-spacing:1px}
+  #catCard{left:770px;top:540px;width:270px;padding:22px 18px 20px;text-align:center}
+  #catCard .lb{font-weight:700;font-size:20px;color:#9A817A;letter-spacing:2px}
+  #catCard .md{font-family:'Fredoka',sans-serif;font-weight:700;font-size:38px;margin-top:4px}
+  /* CTA */
+  #price{left:70px;top:210px;width:940px;padding:34px 40px 36px}
+  #price .t1{font-family:'Fredoka',sans-serif;font-weight:700;font-size:58px;color:var(--maroon)}
+  #price .t2{font-weight:700;font-size:26px;color:#9A817A;margin-top:4px}
+  #price .old{font-weight:700;font-size:34px;color:#B9A49C;text-decoration:line-through;text-decoration-thickness:4px}
+  #price .now{font-weight:800;font-size:110px;letter-spacing:-3px;line-height:1}
+  #price .save{display:inline-block;background:#E6F6EC;color:#2E8A53;font-weight:800;font-size:24px;padding:10px 16px;border-radius:12px;margin-left:14px;vertical-align:middle}
+  #btn{left:50%;top:610px;transform:translateX(-50%);background:var(--yellow);color:var(--ink);font-weight:800;font-size:40px;padding:26px 56px;border-radius:999px;box-shadow:0 8px 0 #C9962A;white-space:nowrap}
+  /* subtitle */
+  #subs{position:absolute;left:0;right:0;top:1650px}
+  .line{position:absolute;left:0;right:0;text-align:center}
+  .pill{display:inline-block;max-width:980px;background:#fff;border-radius:24px;padding:16px 30px;box-shadow:0 10px 30px rgba(64,52,51,.15);
+        font-weight:800;font-size:50px;line-height:1.25;color:var(--ink)}
+  .w{display:inline-block;margin:0 .12em}
+  .k{color:var(--red)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="world" viewBox="0 0 1080 1920" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <!-- S1–S2 -->
+  <div id="hook" class="abs"><span class="a">NYATAT DUIT</span><br><span class="b">DI NOTES HP?</span></div>
+  <div id="notes" class="card">
+    <div class="hd"><span>Catatan duit</span><span style="opacity:.5">•••</span></div>
+    <div class="day">HARI KE-1</div>
+    <div class="it"><span id="n1"></span><s id="s1" style="width:0"></s></div>
+    <div class="it"><span id="n2"></span><s id="s2" style="width:0"></s></div>
+    <div class="day">HARI KE-2</div>
+    <div class="it"><span id="n3"></span><s id="s3" style="width:0"></s></div>
+    <div class="day">HARI KE-3</div>
+    <div class="it"><span id="n4"></span><span class="cursor" id="cur"></span></div>
+  </div>
+  <div id="w1" class="card why" style="top:470px"><i>✕</i>Nggak ada kategori</div>
+  <div id="w2" class="card why" style="top:610px"><i>✕</i>Nggak tahu sisa jatah</div>
+  <div id="w3" class="card why" style="top:750px"><i>✕</i>Nggak ada yang ngingetin</div>
+
+  <!-- S3 -->
+  <div id="brand" class="abs"><span class="ico" id="brandIco"></span>MEOWNEY PLANNER</div>
+  <div id="sheet" class="card">
+    <div class="hd"><span class="dot"></span>Catat Transaksi · November</div>
+    <div class="grid">
+      <div class="th">TGL</div><div class="th">KETERANGAN</div><div class="th num">JUMLAH</div>
+      <div id="r1a"></div><div id="r1b"></div><div id="r1c" class="num"></div>
+      <div id="r2a"></div><div id="r2b"></div><div id="r2c" class="num"></div>
+      <div id="r3a"></div><div id="r3b"></div><div id="r3c" class="num"></div>
+    </div>
+  </div>
+  <div id="status" class="card">
+    <div class="ttl">STATUS PER KATEGORI</div>
+    <div class="srow"><b>Makan</b><div class="track"><i id="t1" style="width:58%;background:var(--green)"></i></div><div class="badge" id="g1">AMAN</div></div>
+    <div class="srow"><b>Transport</b><div class="track"><i id="t2" style="width:44%;background:var(--green)"></i></div><div class="badge" id="g2">AMAN</div></div>
+    <div class="srow"><b>Jajan</b><div class="track"><i id="t3" style="width:70%"></i></div><div class="badge" id="g3">AMAN</div></div>
+  </div>
+  <div id="catCard" class="card"><div id="catBox"></div><div class="lb">MOOD MEOWNEY</div><div class="md" id="mood">Senang</div></div>
+
+  <!-- S4 -->
+  <div id="price" class="card">
+    <div class="t1">Meowney Planner</div>
+    <div class="t2">Template Google Sheets · sekali beli, pakai selamanya</div>
+    <div style="margin-top:22px"><span class="old">Rp99.000</span><span class="save">Hemat Rp60.000</span></div>
+    <div class="now" id="now">Rp39.000</div>
+  </div>
+  <div id="catPeek" class="abs" style="left:800px;top:120px;width:220px"></div>
+  <div id="btn" class="abs">Ambil di link bio →</div>
+
+  <div id="subs"></div>
+</div>
+<div id="src"><!--SVG_SOURCE--></div>
+
+<script>
+/* ===================== util ===================== */
+const NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,x)=>a+(b-a)*x, seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={out:x=>1-Math.pow(1-x,3), inOut:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const spring=(t,s,k=12,d=7)=>{const x=t-s;return x<=0?0:1-Math.exp(-d*x)*Math.cos(k*x)};
+const bump=(t,s,k=16,d=7)=>{const x=t-s;return x<=0?0:Math.exp(-d*x)*Math.sin(k*x)};
+const win=(t,a,b,fi=.35,fo=.35)=>E.out(seg(t,a,a+fi))*(1-E.inOut(seg(t,b-fo,b)));   // muncul di a, hilang di b
+const DUR=21;
+function G(attrs={},kids=[]){const g=document.createElementNS(NS,'g');for(const k in attrs)g.setAttribute(k,attrs[k]);kids.forEach(c=>c&&g.appendChild(c));return g;}
+function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+const rot=(a,p)=>`rotate(${a} ${p[0]} ${p[1]})`;
+const W=$('world');
+
+/* ===================== maskot kucing (flat, gaya sama dgn aset) ===================== */
+function cat(mood,size){
+  const face={
+    happy:`<path d="M-36,-6 Q-24,-20 -12,-6 M12,-6 Q24,-20 36,-6" stroke="#403433" stroke-width="5" fill="none" stroke-linecap="round"/>
+           <path d="M-12,22 Q0,32 12,22" stroke="#403433" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+    worried:`<path d="M-40,-24 L-16,-18 M40,-24 L16,-18" stroke="#403433" stroke-width="4.5" stroke-linecap="round"/>
+           <circle cx="-25" cy="-4" r="6.5" fill="#403433"/><circle cx="25" cy="-4" r="6.5" fill="#403433"/><circle cx="-23" cy="-6" r="2" fill="#fff"/><circle cx="27" cy="-6" r="2" fill="#fff"/>
+           <path d="M-14,28 Q-7,22 0,28 Q7,34 14,28" stroke="#403433" stroke-width="4" fill="none" stroke-linecap="round"/>
+           <path d="M58,-44 q9,14 0,20 q-9,-6 0,-20z" fill="#9FD3F5"/>`
+  };
+  return `<svg width="${size}" height="${size}" viewBox="-80 -86 160 160">
+    <path d="M-62,-30 L-58,-82 L-18,-56Z M62,-30 L58,-82 L18,-56Z" fill="#F5A142"/><path d="M-54,-42 L-52,-70 L-30,-54Z M54,-42 L52,-70 L30,-54Z" fill="#F7B7A3"/>
+    <ellipse cx="0" cy="0" rx="72" ry="62" fill="#F5A142"/>
+    <path d="M-14,-60 L-10,-40 M0,-62 L0,-38 M14,-60 L10,-40" stroke="#D9822B" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-72,4 L-52,6 M-70,18 L-52,14 M72,4 L52,6 M70,18 L52,14" stroke="#D9822B" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="0" cy="22" rx="34" ry="24" fill="#FFF1E0"/>
+    <ellipse cx="-44" cy="16" rx="12" ry="7" fill="#F69D7D" opacity=".8"/><ellipse cx="44" cy="16" rx="12" ry="7" fill="#F69D7D" opacity=".8"/>
+    <path d="M-6,12 L6,12 L0,19Z" fill="#DD5664"/>
+    ${face[mood]}</svg>`;
+}
+$('brandIco').innerHTML=cat('happy',46);
+
+/* ===================== sumber SVG (aset user) ===================== */
+const OBJ=document.querySelector('#src svg #OBJECTS').children;
+const FIG=OBJ[20];
+const C=n=>n.cloneNode(true), P=i=>C(FIG.children[i]);
+const off=(n,dx,dy)=>G({transform:`translate(${dx},${dy})`},[n]);
+function hairBox(n){for(const p of n.querySelectorAll('path')){const b=p.getBBox();if(Math.abs(b.width-47.1)<.6&&Math.abs(b.height-36.6)<.6)return b;}}
+function eyesOf(n){return [...n.querySelectorAll('path.st0')].filter(p=>{const b=p.getBBox();return b.width>3.4&&b.width<4.4&&b.height>3.4&&b.height<4.4;})
+  .map(p=>{const b=p.getBBox();return {p,cx:b.x+b.width/2,cy:b.y+b.height/2};});}
+const EXPR={happy:12,surprised:16,calm:14,angry:13,disgust:11,wince:15};
+
+/* --- rig berdiri: dirakit dengan menyatukan lingkaran sendi (lihat demo sebelumnya) --- */
+const PIV={shL:[201.45,169.35],elL:[197.25,206.75],wrL:[196.55,240.35],shR:[286.65,167.35],elR:[290.85,204.85],wrR:[291.55,238.45],neck:[243.5,135],waist:[241,250]};
+function buildStanding(){
+  const head0=P(7); const collar=C(head0.children[1]); head0.children[1].remove();
+  const slot=G({id:'aSlot'},[G({'data-e':'base'},[head0])]);
+  const uL=P(6), uR=P(0);
+  const phone=G({id:'phone'},[el('rect',{x:189,y:226,width:22,height:36,rx:4,fill:'#403433'}),el('rect',{x:191.5,y:229,width:17,height:29,rx:2,fill:'#FFE7A3'})]);
+  const arm=(id,skin,fore,hand,sleeve,extra)=>G({id:'up'+id},[skin,G({id:'fo'+id},[G({id:'ha'+id},[extra,off(hand,0,-26.7)]),off(fore,0,-16.7)]),sleeve]);
+  const armL=G({class:'ub'},[off(arm('L',uL.children[0],P(9),P(8),uL.children[1],phone),17.2,0)]);
+  const armR=G({class:'ub'},[off(arm('R',uR.children[0],P(11),P(10),uR.children[1],null),-17.4,0)]);
+  const root=G({id:'charA'},[
+    off(P(2),0,-38.3), off(P(1),-3.6,-40.7), off(P(12),0,-24.3), off(P(3),-3.6,-26.7), P(4),
+    G({class:'ub'},[P(5)]), G({class:'ub'},[off(G({id:'aHead'},[slot,collar]),0,17.4)]), armR, armL]);
+  root.querySelectorAll('.ub').forEach(g=>g.dataset.base='translate(-3,20)');
+  return {root,slot,base:head0};
+}
+/* --- rig duduk (grup #18) --- */
+function buildSitting(){
+  const s=C(OBJ[18]); const k=[...s.children];
+  const hand3=G({id:'sHa'},[k[3]]), fore2=G({id:'sFo'},[k[2],hand3]);
+  const up=G({id:'sUp'},[]); s.insertBefore(up,k[0]); up.append(k[0],k[1],fore2);
+  const hand16=G({id:'tHa'},[k[16]]), fore15=G({id:'tFo'},[k[15],hand16]); s.insertBefore(fore15,k[17]);
+  const body=k[7], head=body.children[1];
+  const slot=G({id:'bSlot'},[]); const hg=G({id:'bHead'},[slot]); body.insertBefore(hg,head); slot.appendChild(G({'data-e':'base'},[head]));
+  return {root:G({id:'charB'},[s]),slot,base:head,body};
+}
+function fillExpressions(slot,baseHead){const hb=hairBox(baseHead);
+  for(const [name,idx] of Object.entries(EXPR)){const b=hairBox(OBJ[idx]);
+    slot.appendChild(G({'data-e':name,style:'display:none',transform:`translate(${hb.x-b.x},${hb.y-b.y})`},[C(OBJ[idx])]));}}
+
+/* --- latar --- */
+function bgA(){return G({id:'bgA'},[
+  el('rect',{x:0,y:0,width:1080,height:1920,fill:'#F3E4D6'}),
+  el('rect',{x:0,y:1480,width:1080,height:440,fill:'#E4CDBB'}),el('rect',{x:0,y:1480,width:1080,height:10,fill:'#D6BCA8'}),
+  G({},[el('rect',{x:-40,y:560,width:260,height:380,rx:24,fill:'#CFE3EE'}),el('circle',{cx:120,cy:650,r:40,fill:'#FFF3D6'}),
+        el('rect',{x:-40,y:560,width:260,height:380,rx:24,fill:'none',stroke:'#E9D3C2','stroke-width':18})]),
+  G({id:'plant'},[el('ellipse',{cx:930,cy:1300,rx:56,ry:124,fill:'#8DB59A',transform:'rotate(-18 930 1300)'}),el('ellipse',{cx:990,cy:1320,rx:46,ry:114,fill:'#6E9C80',transform:'rotate(20 990 1320)'}),
+        el('path',{d:'M890,1390 L1030,1390 L1015,1500 L905,1500Z',fill:'#DD5664'})]),
+  el('ellipse',{id:'shadowA',cx:400,cy:1562,rx:170,ry:22,fill:'#403433',opacity:.13})]);}
+function bgB(){return G({id:'bgB'},[
+  el('rect',{x:0,y:0,width:1080,height:1920,fill:'#F6E7D3'}),
+  el('rect',{x:0,y:1480,width:1080,height:440,fill:'#E9D2B8'}),el('rect',{x:0,y:1480,width:1080,height:10,fill:'#D9BE9F'}),
+  G({},[el('path',{d:'M120,900 L240,900 L210,980 L150,980Z',fill:'#FFC94A'}),el('rect',{x:176,y:980,width:8,height:470,fill:'#403433'}),el('ellipse',{cx:180,cy:1454,rx:60,ry:12,fill:'#403433'})]),
+  el('ellipse',{cx:560,cy:1562,rx:260,ry:24,fill:'#403433',opacity:.13})]);}
+
+/* --- susun dunia --- */
+const A=buildStanding(), B=buildSitting();
+const defs=el('defs',{}); const cp=el('clipPath',{id:'wipe'}); cp.appendChild(el('circle',{id:'wipeC',cx:540,cy:900,r:0})); defs.appendChild(cp);
+W.append(defs,
+  G({id:'sceneA'},[bgA(),G({id:'placeA'},[A.root])]),
+  G({id:'sceneB','clip-path':'url(#wipe)'},[bgB(),G({transform:'translate(560,1560) scale(4.0) translate(-621,-413)'},[B.root])]));
+fillExpressions(A.slot,A.base); fillExpressions(B.slot,B.base);
+const eyesCache=new Map();
+function setExpr(slot,name){let vis=null;for(const g of slot.children){const on=g.dataset.e===name;g.style.display=on?'':'none';if(on)vis=g;}
+  if(!eyesCache.has(vis))eyesCache.set(vis,eyesOf(vis));return eyesCache.get(vis);}
+function blink(eyes,open){for(const e of eyes)e.p.setAttribute('transform',`translate(${e.cx},${e.cy}) scale(1,${Math.max(.08,open)}) translate(${-e.cx},${-e.cy})`);}
+
+/* ===================== naskah ===================== */
+const LINES=[
+  {a:.4,b:2.4,w:['Nyatat','duit','di','*Notes','*HP,']},
+  {a:2.5,b:4.4,w:['tapi','selalu','*berhenti','di','hari','ketiga?']},
+  {a:4.6,b:6.5,w:['Masalahnya','bukan','kamu','*malas,']},
+  {a:6.6,b:8.5,w:['tapi','nggak','ada','*sinyal','*aman-nya.']},
+  {a:8.9,b:10.9,w:['Di','*Meowney','*Planner,','tinggal','catat.']},
+  {a:11.0,b:12.9,w:['Status','tiap','kategori','langsung','*kelihatan.']},
+  {a:13.0,b:15.4,w:['Kucingnya','ikut','*cemas','kalau','kamu','kebablasan.']},
+  {a:15.9,b:18.0,w:['Template','Google','Sheets,','cuma','*Rp39.000.']},
+  {a:18.1,b:99,w:['Ambil','di','*link','*bio,','ya!']}
+];
+$('subs').innerHTML=LINES.map((l,i)=>`<div class="line" id="L${i}"><span class="pill">${l.w.map(w=>`<span class="w ${w[0]=='*'?'k':''}">${w.replace('*','')}</span>`).join('')}</span></div>`).join('');
+const NOTES=[['n1','kopi 18rb',1.0],['n2','ojol... lupa brp',1.5],['n3','makan 25rb? 30?',2.1],['n4','',99]];
+const ROWS=[['r1','27/11','Makan siang','Rp25.000',9.3],['r2','27/11','Ojol kantor','Rp18.000',10.1],['r3','27/11','Boba','Rp28.000',11.3]];
+const EXA=[[0,'base'],[1.2,'disgust'],[2.6,'calm'],[4.6,'angry'],[6.6,'disgust'],[15.6,'happy'],[18.1,'wince']];
+const EXB=[[0,'base'],[9.6,'happy'],[11.9,'surprised'],[13.6,'happy']];
+const pick=(tl,t)=>{let r=tl[0];for(const k of tl)if(t>=k[0])r=k;return r;};
+const BLINK=[.9,3.6,5.9,7.4,10.4,12.7,14.6,16.9,19.4,20.4];
+const type=(t,s,txt,cps=22)=>txt.slice(0,Math.floor(clamp((t-s)*cps,0,txt.length)));
+
+/* ===================== render(t) ===================== */
+function render(t){
+  const S4=t>=15.2;
+  /* ---- tokoh berdiri ---- */
+  $('placeA').setAttribute('transform',S4?'translate(540,1575) scale(2.95) translate(-241,-391)':'translate(400,1560) scale(4.2) translate(-241,-391)');
+  $('shadowA').setAttribute('cx',S4?540:400);
+  const enter=S4?spring(t,15.5,10,6):spring(t,0,10,6);
+  const breathe=Math.sin(t*2*Math.PI/2.8);
+  $('charA').setAttribute('transform',`translate(241,391) scale(${lerp(.85,1,enter)+breathe*.004},${lerp(1.12,1,enter)-breathe*.004}) translate(-241,-391) translate(0,${(1-clamp(enter))*-40})`);
+  // S1: pegang HP | S2: angkat bahu | S4: melambai
+  const hold=E.inOut(seg(t,.2,.8))*(1-E.inOut(seg(t,4.2,4.7)));
+  const shrug=spring(t,4.7,11,6)*(1-E.inOut(seg(t,7.8,8.3)));
+  const raise=E.inOut(seg(t,15.9,16.4))*(1-E.inOut(seg(t,17.6,18.0)))+E.inOut(seg(t,18.6,19.0))*(1-E.inOut(seg(t,20.0,20.4)))*.85;
+  const wave=Math.sin((t-16.4)*11)*(seg(t,16.4,16.6)*(1-seg(t,17.4,17.6))+seg(t,19.0,19.2)*(1-seg(t,19.8,20.0)));
+  const sway=Math.sin(t*1.6)*2;
+  $('upL').setAttribute('transform',rot(10*hold+24*shrug-sway,PIV.shL));
+  $('foL').setAttribute('transform',rot(-118*hold+78*shrug+Math.sin(t*2.4)*3*hold,PIV.elL));
+  $('haL').setAttribute('transform',rot(22*hold-12*shrug,PIV.wrL));
+  $('phone').setAttribute('opacity',hold>.35?1:0);
+  $('upR').setAttribute('transform',rot(-24*shrug-150*raise+sway,PIV.shR));
+  $('foR').setAttribute('transform',rot(-78*shrug-12*raise+26*wave,PIV.elR));
+  $('haR').setAttribute('transform',rot(12*shrug+10*wave,PIV.wrR));
+  const ub=`translate(0,${-breathe*1.2-shrug*3}) rotate(${Math.sin(t*1.2)*.8} ${PIV.waist[0]} ${PIV.waist[1]})`;
+  document.querySelectorAll('#charA .ub').forEach(g=>g.setAttribute('transform',g.dataset.base+' '+ub));
+  const [ea,en]=pick(EXA,t), pop=bump(t,ea,18,8)*(ea>0?1:0);
+  $('aHead').setAttribute('transform',`${rot(Math.sin(t*1.5)*2.5-5*hold+raise*4+shrug*3,PIV.neck)} translate(0,${shrug*2}) translate(243.5,135) scale(${1+pop*.05}) translate(-243.5,-135)`);
+  let closed=0;for(const b of BLINK){const d=Math.abs(t-b);if(d<.09)closed=Math.max(closed,1-d/.09);}
+  blink(setExpr(A.slot,en),1-closed);
+
+  /* ---- wipe masuk & keluar adegan duduk ---- */
+  $('wipeC').setAttribute('r',1350*E.inOut(seg(t,8.2,8.9))*(1-E.inOut(seg(t,15.2,15.9))));
+
+  /* ---- tokoh duduk ---- */
+  const typing=(t>9.1&&t<11.7)?1:0;
+  $('tFo').setAttribute('transform',rot(Math.sin(t*9)*2.2*typing,[674.2,298.6]));
+  $('tHa').setAttribute('transform',rot(Math.sin(t*18)*7*typing,[641.5,307.4]));
+  const gest=E.out(seg(t,13.6,14.1));
+  $('sUp').setAttribute('transform',rot(Math.sin(t*1.7)*3-6*gest,[619.2,259]));
+  $('sFo').setAttribute('transform',rot(Math.sin(t*2.2)*8+bump(t,13.6,14,6)*14,[611.5,293.8]));
+  $('sHa').setAttribute('transform',rot(Math.sin(t*2.2+1)*9,[588.8,271.8]));
+  B.body.setAttribute('transform',`translate(643,314) scale(1,${1+Math.sin(t*2*Math.PI/3)*.006}) translate(-643,-314)`);
+  const [eb,bn]=pick(EXB,t);
+  $('bHead').setAttribute('transform',`${rot(Math.sin(t*1.3)*2.5+bump(t,11.9,18,7)*-5,[643,243])} translate(643,243) scale(${1+bump(t,eb,18,8)*.05*(eb>0?1:0)}) translate(-643,-243)`);
+  blink(setExpr(B.slot,bn),1-closed);
+
+  /* ---- UI S1–S2 ---- */
+  const hk=spring(t,.15,11,6), hkOut=E.inOut(seg(t,7.9,8.3));
+  $('hook').style.opacity=clamp(hk*1.5)*(1-hkOut);
+  $('hook').style.transform=`scale(${lerp(1.5,1,clamp(hk))+(hk-clamp(hk))*.2})`;
+  const nIn=spring(t,.7,11,6), nOut=E.inOut(seg(t,4.3,4.8));
+  $('notes').style.opacity=clamp(nIn*1.5)*(1-nOut);
+  $('notes').style.transform=`translate(${nOut*500}px,${(1-nIn)*120}px) rotate(${(1-clamp(nIn))*8+nOut*12}deg)`;
+  NOTES.forEach(([id,txt,s])=>$(id).textContent=type(t,s,txt));
+  [['s1',2.7],['s2',2.9],['s3',3.1]].forEach(([id,s])=>{$(id).style.width=(E.out(seg(t,s,s+.3))*84)+'%';});
+  $('cur').style.opacity=(Math.floor(t*2.5)%2)?0:1;
+  [['w1',5.0],['w2',5.35],['w3',5.7]].forEach(([id,s])=>{const p=spring(t,s,11,6),o=E.inOut(seg(t,7.9,8.3));
+    $(id).style.opacity=clamp(p*1.5)*(1-o);$(id).style.transform=`translateX(${(1-p)*300+o*400}px) rotate(${(1-clamp(p))*6}deg)`;});
+
+  /* ---- UI S3 ---- */
+  const inB=t>8.6&&t<15.4;
+  const br=spring(t,8.7,11,6)*(1-E.inOut(seg(t,15.0,15.3)))+(t>15.6?spring(t,15.7,11,6):0);
+  $('brand').style.opacity=clamp(br*1.5); $('brand').style.transform=`translateX(-50%) translateY(${(1-clamp(br))*-30}px)`;
+  const sh=spring(t,8.9,10,6), shO=E.inOut(seg(t,14.9,15.3));
+  $('sheet').style.opacity=clamp(sh*1.5)*(1-shO); $('sheet').style.transform=`translateY(${(1-sh)*-120-shO*60}px)`;
+  ROWS.forEach(([id,d,k,v,s])=>{$(id+'a').textContent=type(t,s,d,30);$(id+'b').textContent=type(t,s+.2,k,24);$(id+'c').textContent=type(t,s+.55,v,26);});
+  const st=spring(t,10.4,10,6);
+  $('status').style.opacity=clamp(st*1.5)*(1-shO); $('status').style.transform=`translateX(${(1-st)*-300}px)`;
+  const over=E.out(seg(t,11.9,12.4));
+  $('t1').style.transform=`scaleX(${E.out(seg(t,10.6,11.4))})`; $('t2').style.transform=`scaleX(${E.out(seg(t,10.8,11.6))})`;
+  $('t3').style.width=lerp(70,100,over)+'%'; $('t3').style.transform=`scaleX(${E.out(seg(t,11.0,11.8))})`;
+  $('t3').style.background=over>.5?'var(--red)':'var(--green)';
+  const badge=(id,ov)=>{const e=$(id);e.textContent=ov?'OVER':'AMAN';e.style.background=ov?'#FDE3E6':'#E6F6EC';e.style.color=ov?'#CB4453':'#2E8A53';};
+  badge('g1',0);badge('g2',0);badge('g3',over>.5);
+  $('status').querySelectorAll('.srow')[2].style.transform=`translateX(${bump(t,12.0,30,6)*10}px)`;
+  const cc=spring(t,10.9,10,6), mood=t>12.1?'worried':'happy';
+  $('catCard').style.opacity=clamp(cc*1.5)*(1-shO); $('catCard').style.transform=`scale(${lerp(.5,1,clamp(cc))+(cc-clamp(cc))*.3}) rotate(${bump(t,12.1,22,6)*6}deg)`;
+  if($('catBox').dataset.m!==mood){$('catBox').innerHTML=cat(mood,170);$('catBox').dataset.m=mood;}
+  $('mood').textContent=mood==='happy'?'Senang':'Cemas'; $('mood').style.color=mood==='happy'?'#2E8A53':'#CB4453';
+
+  /* ---- UI S4 (CTA) ---- */
+  const pr=spring(t,15.8,10,6);
+  $('price').style.opacity=clamp(pr*1.5)*(t>15.5?1:0); $('price').style.transform=`translateY(${(1-pr)*-140}px) scale(${lerp(.9,1,clamp(pr))})`;
+  const nowP=spring(t,16.4,14,6); $('now').style.transform=`scale(${lerp(.4,1,clamp(nowP))+(nowP-clamp(nowP))*.3})`;$('now').style.transformOrigin='0 60%';$('now').style.opacity=clamp(nowP*2);
+  const cp2=spring(t,16.8,10,6); $('catPeek').style.opacity=t>15.5?clamp(cp2*1.5):0;
+  $('catPeek').style.transform=`translateY(${(1-cp2)*80}px) rotate(${8+Math.sin(t*3)*4}deg)`;
+  if(!$('catPeek').innerHTML)$('catPeek').innerHTML=cat('happy',220);
+  const bt=spring(t,17.3,10,6), pulse=t>18?1+Math.sin((t-18)*6)*.04:1;
+  $('btn').style.opacity=t>15.5?clamp(bt*1.5):0; $('btn').style.transform=`translateX(-50%) scale(${(lerp(.5,1,clamp(bt))+(bt-clamp(bt))*.3)*pulse})`;
+
+  /* ---- subtitle ---- */
+  LINES.forEach((l,i)=>{const e=$('L'+i),o=seg(t,l.b-.25,l.b);e.style.opacity=t<l.a?0:1-o;
+    const pill=e.firstChild,pi=spring(t,l.a,13,8);pill.style.transform=`scale(${lerp(.6,1,clamp(pi))+(pi-clamp(pi))*.25}) translateY(${-o*20}px)`;
+    [...pill.children].forEach((w,j)=>{const p=E.out(seg(t,l.a+.05+j*.07,l.a+.32+j*.07));w.style.opacity=p;w.style.transform=`translateY(${(1-p)*18}px)`;});});
+}
+window.render=render;
+if(!new URLSearchParams(location.search).has('export')){
+  let t0=null;const loop=ts=>{if(t0===null)t0=ts;render(((ts-t0)/1000)%DUR);requestAnimationFrame(loop)};
+  document.fonts.ready.then(()=>requestAnimationFrame(loop));
+}else render(0);
+</script>
+</body>
+</html>
