@@ -1,14 +1,13 @@
 # Pustaka Aset Karakter (SVG, Illustrator, Freepik Premium)
 
 Folder: `svg/` (file asli) · `preview/` (render PNG tiap file) · `tools/analyze.js` (pemeriksa struktur)
-Semua file: viewBox 750×500 (kecuali 2021flat_27: 3000×2000), gaya flat vector, satu "keluarga" desain.
+Semua file: viewBox 750×500, gaya flat vector, satu "keluarga" desain.
 Setiap set berisi pola yang sama dengan Bima: tokoh utuh + tokoh terpisah per sendi + kepala ekspresi
 + variasi lengan/tangan + properti + satu adegan.
 
 | File | Nama kerja | Penampilan | Ekspresi | Properti & adegan | Cocok untuk konten |
 |---|---|---|---|---|---|
 | 2234581 | **Bima** (sudah dipakai) | cowok, kemeja krem, celana coklat | 6 kepala | kopi, pulpen, laptop; duduk di kotak | narator umum, mahasiswa/karyawan muda |
-| 2021flat_27 | Sweater kuning | cowok rambut keriting | 6 + masker | 14 tangan, 5 sudut badan (depan/samping/belakang/duduk) | adegan menoleh/berbalik |
 | 2220988 | Gym | cowok pirang, kaos ungu, celana pendek | 6 kepala | barbel, dumbel, kettlebell, botol; duduk meditasi | konsistensi, kebiasaan, "latihan" nabung |
 | 2234962 | Kantoran | cowok, jas hitam, dasi biru | 6 kepala | koper, kacamata, kertas, kopi; kerja di meja + komputer | gaji/kantor, laporan keuangan |
 | 2235161 | Eksekutif | cewek, blazer & rok hitam, hak tinggi | 3 warna rambut × 3 ekspresi | map, kopi, dokumen | manajer keuangan, tips profesional |
@@ -27,7 +26,7 @@ Setiap set berisi pola yang sama dengan Bima: tokoh utuh + tokoh terpisah per se
 ## Isi repo
 | Folder | Isi |
 |---|---|
-| `svg/` | 8 set karakter SVG (file asli dari Illustrator) |
+| `svg/` | 7 set karakter SVG (file asli dari Illustrator) |
 | `preview/` | Render PNG tiap set + lembar katalog |
 | `rig/` | `rig-template.html` (rig Bima: sendi bahu/siku/pergelangan/lutut dirakit dari lingkaran sendi), `build.js`, `export.js`, `export-vo.js` |
 | `meowney/` | Template video "Nyatat duit di Notes HP?", naskah voice-over, `warp.json` (sinkron animasi ↔ suara) |
